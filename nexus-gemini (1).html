@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexus</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0fb;--panel:#fff;--ink:#17163a;--soft:#5b5a7d;--line:#cfd1ea;--core:#4b35d6;--on:#fff;--spark:#0f9f95;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131230;--panel:#1e1c45;--ink:#eceafd;--soft:#a9a6d0;--line:#35326a;--core:#8f7bff;--on:#131230;--spark:#4fe0d2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131230;--panel:#1e1c45;--ink:#eceafd;--soft:#a9a6d0;--line:#35326a;--core:#8f7bff;--on:#131230;--spark:#4fe0d2;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;padding:16px;gap:12px}
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:1.4rem;margin:0;flex:1}
+svg{width:34px;height:34px;stroke:var(--core);stroke-width:2;fill:var(--spark)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--spark);outline-offset:2px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-height:0}
+#empty{margin:auto 0}
+#empty h2{font-size:clamp(2rem,8vw,3.4rem);line-height:1.05;margin:0 0 20px}
+#empty button{display:block;margin:8px 0;text-align:left}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;max-width:85%;background:var(--core);color:var(--on);padding:10px 14px;border-radius:16px 16px 4px 16px}
+.ai{border-left:3px solid var(--spark);padding-left:14px}
+.ai a{display:block;color:var(--core)}
+#key{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+textarea{width:100%;border:0;background:none;color:inherit;font:inherit;resize:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#send{background:var(--core);color:var(--on);border:0}
+small{color:var(--soft)}
+</style>
+<style>
+:root:root:root{--bg:#070618;--panel:rgba(28,24,70,.66);--ink:#f1efff;--soft:#aaa5d8;--line:rgba(143,123,255,.38);--core:#8f7bff;--on:#0b0824;--spark:#3ff5dd;color-scheme:dark}
+body{background:radial-gradient(80% 60% at 15% 0,#2a1670,transparent),radial-gradient(70% 60% at 100% 100%,#06404a,transparent),var(--bg)}
+#net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main,#gate{position:relative}
+header h1,#gate h1{font-size:1.8rem;background:linear-gradient(90deg,var(--core),var(--spark));-webkit-background-clip:text;background-clip:text;color:transparent}
+svg{filter:drop-shadow(0 0 6px var(--spark))}
+form,#empty button,header button{backdrop-filter:blur(12px)}
+#empty button{width:100%;padding:14px}
+#empty button:hover,form:focus-within{border-color:var(--spark);box-shadow:0 0 22px rgba(63,245,221,.25)}
+#send,#go,.me{background:linear-gradient(120deg,#a694ff,#3ff5dd);color:var(--on);border:0;font-weight:700}
+.me{font-weight:400}
+#gate{min-height:100%;display:grid;place-items:center;padding:16px}
+#login{width:min(380px,100%);padding:28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 60px rgba(143,123,255,.35)}
+#login h1{margin:0;font-size:3rem}
+#login input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+#login svg{width:72px;height:72px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="net" aria-hidden="true"></canvas>
+<div id="gate"><form id="login"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 6L29 28M29 6L5 28M17 2V32"/><circle cx="17" cy="17" r="6"/></svg><h1>Nexus</h1>
+<label for="name">Username</label><input id="name" required autocomplete="username">
+<label for="pass">Password</label><input id="pass" type="password" required minlength="8" autocomplete="current-password">
+<div id="keybox" hidden><p style="margin:0 0 6px">How to get your free key (18 or older):</p>
+<ol style="margin:0 0 12px;padding-left:20px;font-size:.9rem">
+<li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--spark)">Google AI Studio</a> and sign in with Google.</li>
+<li>Read and accept the terms if asked.</li>
+<li>Click “Create API key”.</li>
+<li>If asked for a project, create one and name it Nexus.</li>
+<li>Copy the key. Don’t turn on billing or share the key.</li>
+<li>Come back here and paste it below.</li>
+</ol><label for="key">Free Gemini API key (needed once)</label><input id="key" type="password" autocomplete="off" style="width:100%"></div>
+<button id="go">Sign in</button><button id="swap" type="button">Create an account</button>
+<small id="msg" role="status"></small></form></div>
+<main hidden>
+<header>
+<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 6L29 28M29 6L5 28M17 2V32"/><circle cx="17" cy="17" r="6"/></svg>
+<h1>Nexus</h1><button id="new" type="button">New chat</button><button id="out" type="button">Sign out</button>
+</header>
+<div id="log" aria-live="polite">
+<div id="empty">
+<h2>What do you want to know?</h2>
+<button type="button" class="ex">Explain black holes like I’m new to physics</button>
+<button type="button" class="ex">Help me plan dinner for the week</button>
+<button type="button" class="ex">Why is my JavaScript returning undefined?</button>
+</div>
+</div>
+<form id="f">
+<textarea id="q" rows="2" placeholder="Ask Nexus anything" aria-label="Your question"></textarea>
+<div class="row"><span></span><button id="send">Ask</button></div>
+</form>
+<small id="note">Nexus can be wrong. Check anything important. Your key is saved in this browser, encrypted with your password.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const empty=$('empty'),log=$('log');
+let history=[],ctrl=null;
+function add(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;return d;}
+const RULES='You are Nexus, a friendly, capable AI assistant that helps with any topic. Answer directly and clearly in plain text without Markdown symbols. Say so when you are unsure or cannot know something.';
+async function ask(text){
+  if(ctrl)return;
+  const key=$('key').value.trim();
+  if(!key){$('q').value=text;$('key').focus();$('note').textContent='Sign in again.';return;}
+  const mine=ctrl=new AbortController();
+  $('send').textContent='Stop';
+  empty.remove();add('me',text);
+  const out=add('ai','Thinking…');
+  const contents=[...history.slice(-12),{role:'user',content:text}].map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  try{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{method:'POST',signal:mine.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:RULES}]},contents})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(res.status===429?'You hit the free limit. Wait a while, then try again.':data.error?.message||'Error '+res.status);
+    const answer=(data.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+    out.textContent=answer||'No answer came back. Try asking again.';
+    if(answer)history.push({role:'user',content:text},{role:'assistant',content:answer});
+  }catch(e){
+    out.textContent=mine.signal.aborted?'Stopped.':'No answer came back. '+e.message;
+  }
+  if(ctrl===mine){ctrl=null;$('send').textContent='Ask';}
+}
+$('f').onsubmit=e=>{e.preventDefault();if(ctrl){ctrl.abort();return;}const t=$('q').value.trim();if(t){$('q').value='';ask(t);}};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!ctrl)$('f').requestSubmit();}};
+document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>ask(b.textContent));
+$('new').onclick=()=>{if(ctrl){ctrl.abort();ctrl=null;$('send').textContent='Ask';}history=[];log.replaceChildren(empty);};
+let creating=false;
+const enc=new TextEncoder(),bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),text=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function lock(pass,salt){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function mode(v){
+  creating=v;$('keybox').hidden=!v;$('key').required=v;
+  $('go').textContent=v?'Create account':'Sign in';
+  $('swap').textContent=v?'I already have an account':'Create an account';
+  $('msg').textContent=v?'Use at least 8 characters. A forgotten password can’t be recovered.':'';
+}
+$('swap').onclick=()=>{$('key').value='';mode(!creating);};
+$('login').onsubmit=async e=>{
+  e.preventDefault();
+  $('go').disabled=$('swap').disabled=true;$('msg').textContent='Working…';
+  try{
+    const user=$('name').value.trim(),slot='nexusGemini:'+user.toLowerCase(),pass=$('pass').value;
+    const saved=localStorage.getItem(slot);
+    let key;
+    if(creating){
+      if(!user)throw new Error('Choose a username.');
+      if(saved)throw new Error('That username is taken on this browser.');
+      key=$('key').value.trim();
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}});
+      if(!r.ok)throw new Error([400,401,403].includes(r.status)?'That API key was not accepted.':'Google returned error '+r.status+'.');
+      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+      const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await lock(pass,salt),enc.encode(key));
+      localStorage.setItem(slot,JSON.stringify({salt:text(salt),iv:text(iv),data:text(data)}));
+    }else{
+      const wrong=new Error('Wrong username or password.');
+      if(!saved)throw wrong;
+      const u=JSON.parse(saved);
+      try{key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(u.iv)},await lock(pass,bytes(u.salt)),bytes(u.data)));}catch(x){throw wrong;}
+    }
+    $('key').value=key;$('pass').value='';mode(false);
+    document.querySelector('#empty h2').textContent='Hi '+user+'. What do you want to know?';
+    $('gate').hidden=true;document.querySelector('main').hidden=false;$('q').focus();
+  }catch(err){$('msg').textContent=err.message;}
+  $('go').disabled=$('swap').disabled=false;
+};
+$('out').onclick=()=>{$('new').click();$('key').value='';$('q').value='';document.querySelector('main').hidden=true;$('gate').hidden=false;};
+const c=$('net'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const dots=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),a:(Math.random()-.5)/2500,b:(Math.random()-.5)/2500}));
+function size(){c.width=innerWidth;c.height=innerHeight;if(still)draw();}
+function draw(){
+  x.clearRect(0,0,c.width,c.height);x.fillStyle='#3ff5dd';
+  dots.forEach((d,i)=>{
+    if(!still){d.x=(d.x+d.a+1)%1;d.y=(d.y+d.b+1)%1;}
+    const px=d.x*c.width,py=d.y*c.height;x.fillRect(px,py,2,2);
+    for(const o of dots.slice(i+1)){const qx=o.x*c.width,qy=o.y*c.height,l=Math.hypot(px-qx,py-qy);
+      if(l<130){x.strokeStyle='rgba(143,123,255,'+(1-l/130)*.5+')';x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();}}
+  });
+  if(!still)requestAnimationFrame(draw);
+}
+addEventListener('resize',size);size();if(!still)draw();
+</script>
+</body>
+</html>
