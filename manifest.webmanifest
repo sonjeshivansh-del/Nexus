@@ -1,0 +1,14 @@
+{
+  "name": "Nexus",
+  "short_name": "Nexus",
+  "display": "standalone",
+  "background_color": "#070618",
+  "theme_color": "#070618",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
