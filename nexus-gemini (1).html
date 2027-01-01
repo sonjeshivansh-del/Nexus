@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexus</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0fb;--panel:#fff;--ink:#17163a;--soft:#5b5a7d;--line:#cfd1ea;--core:#4b35d6;--on:#fff;--spark:#0f9f95;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131230;--panel:#1e1c45;--ink:#eceafd;--soft:#a9a6d0;--line:#35326a;--core:#8f7bff;--on:#131230;--spark:#4fe0d2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131230;--panel:#1e1c45;--ink:#eceafd;--soft:#a9a6d0;--line:#35326a;--core:#8f7bff;--on:#131230;--spark:#4fe0d2;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;padding:16px;gap:12px}
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:1.4rem;margin:0;flex:1}
+svg{width:34px;height:34px;stroke:var(--core);stroke-width:2;fill:var(--spark)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--spark);outline-offset:2px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-height:0}
+#empty{margin:auto 0}
+#empty h2{font-size:clamp(2rem,8vw,3.4rem);line-height:1.05;margin:0 0 20px}
+#empty button{display:block;margin:8px 0;text-align:left}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;max-width:85%;background:var(--core);color:var(--on);padding:10px 14px;border-radius:16px 16px 4px 16px}
+.ai{border-left:3px solid var(--spark);padding-left:14px}
+.ai a{display:block;color:var(--core)}
+#key{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+textarea{width:100%;border:0;background:none;color:inherit;font:inherit;resize:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#send{background:var(--core);color:var(--on);border:0}
+small{color:var(--soft)}
+</style>
+<style>
+:root:root:root{--bg:#070618;--panel:rgba(28,24,70,.66);--ink:#f1efff;--soft:#aaa5d8;--line:rgba(143,123,255,.38);--core:#8f7bff;--on:#0b0824;--spark:#3ff5dd;color-scheme:dark}
+body{background:radial-gradient(80% 60% at 15% 0,#2a1670,transparent),radial-gradient(70% 60% at 100% 100%,#06404a,transparent),var(--bg)}
+#net{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main,#gate{position:relative}
+header h1,#gate h1{font-size:1.8rem;background:linear-gradient(90deg,var(--core),var(--spark));-webkit-background-clip:text;background-clip:text;color:transparent}
+svg{filter:drop-shadow(0 0 6px var(--spark))}
+form,#empty button,header button{backdrop-filter:blur(12px)}
+#empty button{width:100%;padding:14px}
+#empty button:hover,form:focus-within{border-color:var(--spark);box-shadow:0 0 22px rgba(63,245,221,.25)}
+#send,#go,.me{background:linear-gradient(120deg,#a694ff,#3ff5dd);color:var(--on);border:0;font-weight:700}
+.me{font-weight:400}
+#gate{min-height:100%;display:grid;place-items:center;padding:16px}
+#login{width:min(380px,100%);padding:28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 60px rgba(143,123,255,.35)}
+#login h1{margin:0;font-size:3rem}
+#login input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+#login svg{width:72px;height:72px}
+[hidden]{display:none!important}
+</style>
+<style>
+.num{display:inline-block;width:1.1ch;margin-right:3px;text-align:center;font-size:1.3rem;font-weight:700;color:var(--spark);text-shadow:0 0 10px var(--spark);animation:wave 1.2s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:translateY(4px);opacity:.35}50%{transform:translateY(-6px);opacity:1}}
+.w{display:inline-block;white-space:nowrap;max-width:100%}
+.ch{display:inline-block;animation:bob .7s cubic-bezier(.33,1,.68,1) both}
+@keyframes bob{0%{opacity:0;transform:translateY(10px)}45%{opacity:1;transform:translateY(-6px)}70%{transform:translateY(3px)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.num,.ch{animation:none}}
+</style>
+<style>
+#qbox{position:relative}
+#q,#fx{display:block;padding:0;margin:0 0 8px;font:inherit;line-height:1.55;overflow-wrap:break-word}
+#fx{position:absolute;inset:0;margin:0;overflow:hidden;white-space:pre-wrap;pointer-events:none}
+form.live{animation:glow 1.4s ease-in-out infinite}
+form.live #q{color:transparent;scrollbar-width:none}
+#fx .ch{color:var(--spark);text-shadow:0 0 10px var(--spark)}
+@keyframes glow{50%{border-color:var(--spark);box-shadow:0 0 30px rgba(63,245,221,.55)}}
+@media(prefers-reduced-motion:reduce){form.live{animation:none}}
+</style>
+<style>
+#side{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);z-index:3;display:flex;flex-direction:column;gap:10px;padding:calc(16px + env(safe-area-inset-top,0px)) 12px 16px;background:#110e30;border-right:1px solid var(--line);transform:translateX(-105%);visibility:hidden;transition:transform .45s cubic-bezier(.22,1,.36,1),visibility .45s}
+#side.open{transform:none;visibility:visible;box-shadow:10px 0 40px rgba(63,245,221,.2)}
+#shade{position:fixed;inset:0;z-index:2;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .45s}
+#side.open+#shade{opacity:1;pointer-events:auto}
+#chats{overflow-y:auto;overflow-x:hidden;flex:1;display:flex;flex-direction:column;gap:8px}
+.row2{position:relative;flex:none;overflow:hidden;border-radius:12px}
+.acts{position:absolute;right:0;top:0;bottom:0;width:104px;display:flex;gap:4px}
+.acts button{flex:1;padding:0}
+.row2 .front{position:relative;width:100%;text-align:left;background:#1e1a4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:pan-y;user-select:none;transition:transform .3s cubic-bezier(.22,1,.36,1);padding:12px}
+.row2 .front.on{border-color:var(--spark)}
+.row2.swiped .front,.row2:has(.acts :focus-visible) .front{transform:translateX(-110px)}
+.row2 input{position:relative;width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--spark);background:var(--bg);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){#side,#shade,.row2 .front{transition:none}}
+</style>
+<style>
+header{flex-wrap:wrap}
+#warp{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,#3ff5dd 12%,#8f7bff 35%,transparent 70%)}
+#warp.go{animation:warp .9s cubic-bezier(.22,1,.36,1)}
+@keyframes warp{0%{opacity:0;transform:scale(.1)}35%{opacity:.85}100%{opacity:0;transform:scale(2.2)}}
+#log.in{animation:arrive .9s cubic-bezier(.22,1,.36,1)}
+@keyframes arrive{0%{opacity:0;transform:scale(.94);filter:blur(8px)}}
+#voice{position:fixed;inset:0;z-index:4;background:radial-gradient(circle at 50% 40%,#231662,#070618 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
+#bot{width:180px;animation:float 3s ease-in-out infinite;display:flex;flex-direction:column;align-items:center}
+.ant{width:18px;height:18px;border-radius:50%;background:var(--spark);box-shadow:0 0 20px var(--spark)}
+.stem{width:4px;height:20px;background:var(--core)}
+.head{width:180px;height:140px;border-radius:44px;background:linear-gradient(145deg,#b8abff,#4b35d6);box-shadow:0 0 50px rgba(143,123,255,.6);display:grid;place-items:center}
+.face{width:144px;height:102px;border-radius:30px;background:#0b0824;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.eyes{display:flex;gap:34px}
+.eyes i{width:22px;height:22px;border-radius:50%;background:var(--spark);box-shadow:0 0 16px var(--spark);animation:blink 4s infinite}
+.mouth{width:54px;height:6px;border-radius:12px;background:var(--spark);box-shadow:0 0 12px var(--spark)}
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes talk{50%{height:28px;width:40px}}
+@keyframes pulse{50%{transform:scale(1.8);opacity:.4}}
+@keyframes look{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#voice.talking .mouth{animation:talk .32s ease-in-out infinite}
+#voice.listening .ant{animation:pulse 1s ease-in-out infinite}
+#voice.thinking .eyes{animation:look 1.4s ease-in-out infinite}
+#said{max-width:520px;max-height:25vh;overflow:auto;margin:0}
+@media(prefers-reduced-motion:reduce){#warp.go,#log.in,#voice *,#bot{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="net" aria-hidden="true"></canvas>
+<div id="gate"><form id="login"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 6L29 28M29 6L5 28M17 2V32"/><circle cx="17" cy="17" r="6"/></svg><h1>Nexus</h1>
+<label for="name">Username</label><input id="name" required autocomplete="username">
+<label for="pass">Password</label><input id="pass" type="password" required minlength="8" autocomplete="current-password">
+<div id="keybox" hidden><p style="margin:0 0 6px">How to get your free key (18 or older):</p>
+<ol style="margin:0 0 12px;padding-left:20px;font-size:.9rem">
+<li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--spark)">Google AI Studio</a> and sign in with Google.</li>
+<li>Read and accept the terms if asked.</li>
+<li>Click “Create API key”.</li>
+<li>If asked for a project, create one and name it Nexus.</li>
+<li>Copy the key. Don’t turn on billing or share the key.</li>
+<li>Come back here and paste it below.</li>
+</ol><label for="key">Free Gemini API key (needed once)</label><input id="key" type="password" autocomplete="off" style="width:100%"></div>
+<button id="go">Sign in</button><button id="swap" type="button">Create an account</button>
+<small id="msg" role="status"></small></form></div>
+<main hidden>
+<aside id="side" aria-label="Your chats"><button id="close" type="button">✕ Close</button><small>Slide a chat left to rename or delete it.</small><div id="chats"></div></aside><div id="shade"></div>
+<div id="warp"></div>
+<div id="voice" role="dialog" aria-label="Voice mode" hidden>
+<div id="bot" aria-hidden="true"><b class="ant"></b><b class="stem"></b><div class="head"><div class="face"><div class="eyes"><i></i><i></i></div><div class="mouth"></div></div></div></div>
+<h2 id="state" role="status"></h2><p id="said"></p>
+<div><button id="again" type="button">🎤 Tap to talk</button> <button id="leave" type="button">✕ Close</button></div>
+</div>
+<header><button id="menu" type="button" aria-label="Show chats">☰</button>
+<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 6L29 28M29 6L5 28M17 2V32"/><circle cx="17" cy="17" r="6"/></svg>
+<h1>Nexus</h1><button id="talk" type="button">🤖 Voice</button><button id="new" type="button">New chat</button><button id="out" type="button">Sign out</button>
+</header>
+<div id="log" aria-live="polite">
+<div id="empty">
+<h2>What do you want to know?</h2>
+<button type="button" class="ex">Explain black holes like I’m new to physics</button>
+<button type="button" class="ex">Help me plan dinner for the week</button>
+<button type="button" class="ex">Why is my JavaScript returning undefined?</button>
+</div>
+</div>
+<form id="f">
+<div id="qbox"><textarea id="q" rows="2" placeholder="Ask Nexus anything" aria-label="Your question"></textarea><div id="fx" aria-hidden="true"></div></div>
+<div class="row"><span></span><span style="display:flex;gap:8px;margin-left:auto"><button id="mic" type="button" aria-pressed="false">🎤 Dictate</button><button id="send">Ask</button></span></div>
+</form>
+<small id="note">Nexus can be wrong. Check anything important. Your key is saved in this browser, encrypted with your password.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const empty=$('empty'),log=$('log');
+let history=[],ctrl=null;
+function think(el){
+  el.textContent='';el.setAttribute('aria-label','Thinking');
+  const n=[...Array(6)].map((_,i)=>{const d=document.createElement('span');d.className='num';d.style.animationDelay=i*.12+'s';d.textContent=i;el.append(d);return d;});
+  const t=setInterval(()=>{if(!n[0].isConnected)return clearInterval(t);n.forEach(d=>d.textContent=Math.floor(Math.random()*10));},140);
+}
+function reveal(el,str){
+  el.removeAttribute('aria-label');el.textContent='';
+  if(str.length>2500||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=str;return;}
+  const box=document.createElement('span');el.append(box);
+  const step=Math.min(12,1200/str.length);let i=0;
+  for(const part of str.split(/(\s+)/)){
+    if(!part.trim()){box.append(part);i+=part.length;continue;}
+    const w=document.createElement('span');w.className=part.length<25?'w':'';
+    for(const c of part){const l=document.createElement('span');l.className=part.length<25?'ch':'';l.textContent=c;l.style.animationDelay=i++*step+'ms';w.append(l);}
+    box.append(w);
+  }
+  setTimeout(()=>{box.textContent=str;},i*step+800);
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function add(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;return d;}
+const RULES='You are Nexus, a friendly, capable AI assistant that helps with any topic. Answer directly and clearly in plain text without Markdown symbols. Say so when you are unsure or cannot know something. Check facts and calculations before answering, and keep answers short unless asked for detail.';
+function bob(box,str){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let i=0;
+  for(const part of str.split(/(\s+)/)){
+    if(calm||!part.trim()||part.length>24){box.append(part);continue;}
+    const w=document.createElement('span');w.className='w';
+    for(const c of part){const l=document.createElement('span');l.className='ch';l.textContent=c;l.style.animationDelay=Math.min(i++*5,400)+'ms';w.append(l);}
+    box.append(w);
+  }
+}
+async function ask(text){
+  if(ctrl)return;
+  const key=$('key').value.trim();
+  if(!key){$('q').value=text;$('note').textContent='Sign in again.';return;}
+  const mine=ctrl=new AbortController();
+  $('send').textContent='Stop';
+  empty.remove();add('me',text);
+  const out=add('ai','');think(out);
+  const contents=[...history.slice(-8),{role:'user',content:text}].map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  const models=['gemini-3.1-flash-lite','gemini-3.5-flash-lite','gemini-3.8-flash'];
+  let answer='',problem='';
+  try{
+    for(let i=0;i<models.length&&!answer;i++){
+      const slow=new AbortController(),stop=()=>slow.abort();
+      mine.signal.addEventListener('abort',stop);
+      const timer=setTimeout(stop,i<models.length-1?6000:25000);
+      try{
+        const req={systemInstruction:{parts:[{text:RULES}]},contents,generationConfig:{thinkingConfig:{thinkingLevel:i<2?'minimal':'low'}}};
+        const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':streamGenerateContent?alt=sse',{method:'POST',signal:slow.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(req)});
+        if(!res.ok){
+          const d=await res.json().catch(()=>({}));
+          problem=res.status===429?'You may have hit the free limit. Wait a while, then try again.':res.status>=500?'Google’s free models are busy. Try again in a few minutes.':d.error?.message||'Error '+res.status;
+          continue;
+        }
+        const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='';
+        for(;;){
+          const {done,value}=await reader.read();
+          if(done)break;
+          buffer+=decoder.decode(value,{stream:true});
+          const lines=buffer.split('\n');buffer=lines.pop();
+          for(const line of lines){
+            if(!line.startsWith('data:'))continue;
+            const chunk=(JSON.parse(line.slice(5)).candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+            if(!chunk)continue;
+            clearTimeout(timer);
+            if(!answer){out.textContent='';out.removeAttribute('aria-label');}
+            answer+=chunk;bob(out,chunk);log.scrollTop=log.scrollHeight;
+          }
+        }
+      }catch(x){
+        if(mine.signal.aborted||answer)throw x;
+        problem=slow.signal.aborted?'Google took too long to answer. Try again.':x.message;
+      }finally{clearTimeout(timer);mine.signal.removeEventListener('abort',stop);}
+    }
+    if(!answer)out.textContent=problem||'No answer came back. Try asking again.';
+    else {history.push({role:'user',content:text},{role:'assistant',content:answer});saveChat(text,key);}
+  }catch(e){
+    if(answer)out.append('\n\n(Stopped early.)');
+    else out.textContent=mine.signal.aborted?'Stopped.':'No answer came back. '+e.message;
+  }
+  if(ctrl===mine){ctrl=null;$('send').textContent='Ask';}
+}
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function stopMic(){
+  if(!rec)return;
+  rec.onresult=rec.onend=rec.onerror=null;rec.abort();rec=null;
+  $('f').classList.remove('live');$('fx').textContent='';$('q').readOnly=false;
+  $('mic').textContent='🎤 Dictate';$('mic').setAttribute('aria-pressed','false');
+}
+$('mic').onclick=()=>{
+  if(rec){rec.stop();return;}
+  if(!Speech){$('note').textContent='Dictation isn’t supported in this browser. Try Chrome, Edge or Safari.';return;}
+  const before=$('q').value.trim();
+  rec=new Speech();rec.lang=navigator.language;rec.continuous=true;rec.interimResults=true;
+  let shown=before;
+  rec.onresult=e=>{
+    const now=(before+' '+[...e.results].map(r=>r[0].transcript).join('')).trim();
+    let n=0;while(n<shown.length&&shown[n]===now[n])n++;
+    n=now.lastIndexOf(' ',n)+1;if(now.startsWith(shown))n=shown.length;
+    $('q').value=shown=now;$('fx').textContent=now.slice(0,n);bob($('fx'),now.slice(n));
+    $('q').scrollTop=$('q').scrollHeight;$('fx').scrollTop=$('q').scrollTop;
+  };
+  rec.onerror=e=>{$('note').textContent=e.error==='not-allowed'?'Allow microphone access to dictate.':'Dictation stopped ('+e.error+').';};
+  rec.onend=()=>{rec.onresult=null;stopMic();};
+  rec.start();
+  $('f').classList.add('live');$('q').readOnly=true;$('fx').textContent=before;
+  $('mic').textContent='⏹ Listening…';$('mic').setAttribute('aria-pressed','true');
+};
+$('send').addEventListener('click',stopMic);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey)stopMic();},true);
+$('out').addEventListener('click',stopMic);
+$('f').onsubmit=e=>{e.preventDefault();if(ctrl){ctrl.abort();return;}const t=$('q').value.trim();if(t){$('q').value='';ask(t);}};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!ctrl)$('f').requestSubmit();}};
+document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>ask(b.textContent));
+$('new').onclick=()=>{if(ctrl){ctrl.abort();ctrl=null;$('send').textContent='Ask';}history=[];log.replaceChildren(empty);};
+let creating=false;
+const enc=new TextEncoder(),bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),text=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function lock(pass,salt){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function mode(v){
+  creating=v;$('keybox').hidden=!v;$('key').required=v;
+  $('go').textContent=v?'Create account':'Sign in';
+  $('swap').textContent=v?'I already have an account':'Create an account';
+  $('msg').textContent=v?'Use at least 8 characters. A forgotten password can’t be recovered.':'';
+}
+$('swap').onclick=()=>{$('key').value='';mode(!creating);};
+$('login').onsubmit=async e=>{
+  e.preventDefault();
+  $('go').disabled=$('swap').disabled=true;$('msg').textContent='Working…';
+  try{
+    const user=$('name').value.trim(),slot='nexusGemini:'+user.toLowerCase(),pass=$('pass').value;
+    const saved=localStorage.getItem(slot);
+    let key;
+    if(creating){
+      if(!user)throw new Error('Choose a username.');
+      if(saved)throw new Error('That username is taken on this browser.');
+      key=$('key').value.trim();
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':key}});
+      if(!r.ok)throw new Error([400,401,403].includes(r.status)?'That API key was not accepted.':'Google returned error '+r.status+'.');
+      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+      const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await lock(pass,salt),enc.encode(key));
+      localStorage.setItem(slot,JSON.stringify({salt:text(salt),iv:text(iv),data:text(data)}));
+    }else{
+      const wrong=new Error('Wrong username or password.');
+      if(!saved)throw wrong;
+      const u=JSON.parse(saved);
+      try{key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(u.iv)},await lock(pass,bytes(u.salt)),bytes(u.data)));}catch(x){throw wrong;}
+    }
+    $('key').value=key;$('pass').value='';mode(false);
+    document.querySelector('#empty h2').textContent='Hi '+user+'. What do you want to know?';
+    loadChats(user);$('gate').hidden=true;document.querySelector('main').hidden=false;$('q').focus();
+  }catch(err){$('msg').textContent=err.message;}
+  $('go').disabled=$('swap').disabled=false;
+};
+$('out').onclick=()=>{$('new').click();$('key').value='';$('q').value='';document.querySelector('main').hidden=true;$('gate').hidden=false;};
+let chats=[],cur=null,store='';
+const side=$('side'),toggle=v=>side.classList.toggle('open',v);
+function persist(){try{localStorage.setItem(store,JSON.stringify(chats));}catch(e){$('note').textContent='This browser couldn’t save your chats.';}}
+function loadChats(user){
+  store='nexusChats:'+user.toLowerCase();
+  try{chats=JSON.parse(localStorage.getItem(store))||[];}catch(e){chats=[];}
+  cur=null;render();
+}
+function saveChat(first,key){
+  let chat=chats.find(c=>c.id===cur);
+  const fresh=!chat;
+  if(fresh){chat={id:Date.now().toString(36),title:first.slice(0,32),msgs:[]};cur=chat.id;}
+  else chats=chats.filter(c=>c!==chat);
+  chat.msgs=history.slice();chats.unshift(chat);persist();render();
+  if(fresh)nameChat(chat,first,key);
+}
+async function nameChat(chat,first,key){
+  const draft=chat.title,owner=store;
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with only a 2 to 5 word title for a chat that starts with this message:\n'+first.slice(0,500)}]}]})});
+    const t=(await r.json()).candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').replace(/["*#\n]/g,'').trim();
+    if(t&&store===owner&&chat.title===draft){chat.title=t.slice(0,60);persist();render();}
+  }catch(e){}
+}
+function openChat(chat){
+  $('new').click();cur=chat.id;history=chat.msgs.slice();empty.remove();
+  history.forEach(m=>add(m.role==='user'?'me':'ai',m.content));
+  render();toggle(false);
+}
+function button(label,name,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',name);b.onclick=fn;return b;}
+function render(){
+  $('chats').replaceChildren(...chats.map(chat=>{
+    const row=document.createElement('div'),acts=document.createElement('div');row.className='row2';acts.className='acts';
+    let x0=null,moved=false;
+    const front=button(chat.title,'Open chat: '+chat.title,()=>{
+      if(moved)return;
+      if(row.classList.contains('swiped'))row.classList.remove('swiped');else openChat(chat);
+    });
+    front.className='front'+(chat.id===cur?' on':'');
+    front.onpointerdown=e=>{x0=e.clientX;moved=false;front.setPointerCapture(e.pointerId);};
+    front.onpointermove=e=>{
+      if(x0===null)return;const d=e.clientX-x0;
+      if(Math.abs(d)>8)moved=true;
+      if(moved){front.style.transition='none';front.style.transform='translateX('+Math.max(-110,Math.min(0,d+(row.classList.contains('swiped')?-110:0)))+'px)';}
+    };
+    front.onpointerup=front.onpointercancel=e=>{
+      if(x0===null)return;const d=e.clientX-x0;x0=null;front.style.transition=front.style.transform='';
+      if(moved&&e.type==='pointerup')row.classList.toggle('swiped',d<-40);
+    };
+    acts.append(button('✏️','Rename chat',()=>{
+      const input=document.createElement('input');input.value=chat.title;input.maxLength=60;input.setAttribute('aria-label','Chat name');
+      let done=false;const finish=save=>{if(done)return;done=true;if(save&&input.value.trim()){chat.title=input.value.trim();persist();}render();};
+      input.onkeydown=e=>{if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false);};
+      input.onblur=()=>finish(true);
+      row.replaceChildren(input);input.focus();input.select();
+    }),button('🗑️','Delete chat',()=>{
+      chats=chats.filter(c=>c!==chat);persist();
+      if(chat.id===cur)$('new').click();else render();
+    }));
+    row.append(acts,front);return row;
+  }));
+}
+$('menu').onclick=()=>toggle(true);
+$('close').onclick=$('shade').onclick=()=>toggle(false);
+$('new').addEventListener('click',()=>{cur=null;render();});
+$('out').addEventListener('click',()=>{chats=[];store='';render();toggle(false);});
+let turn=0,ear=null;
+function mood(m,label){$('voice').className=m;$('state').textContent=label;$('again').hidden=m!=='';}
+function hush(){turn++;if(ear){ear.onresult=ear.onend=ear.onerror=null;ear.abort();ear=null;}window.speechSynthesis?.cancel();}
+function listen(){
+  hush();const mine=turn;
+  if(!Speech){mood('','Voice input needs Chrome, Edge or Safari.');return;}
+  let heard='',problem='';
+  ear=new Speech();ear.lang=navigator.language;ear.interimResults=true;
+  ear.onresult=e=>{heard=[...e.results].map(r=>r[0].transcript).join('');$('said').textContent=heard;};
+  ear.onerror=e=>{problem=e.error==='not-allowed'?'Allow microphone access, then tap to talk.':'';};
+  ear.onend=async()=>{
+    ear=null;
+    if(mine!==turn)return;
+    if(!heard.trim()){mood('',problem||'I didn’t catch that. Tap to talk.');return;}
+    mood('thinking','Thinking…');
+    if(ctrl){ctrl.abort();ctrl=null;}
+    await ask(heard.trim());
+    if(mine===turn)speak(log.lastElementChild.textContent,mine);
+  };
+  mood('listening','Listening…');$('said').textContent='';ear.start();
+}
+function speak(str,mine){
+  $('said').textContent=str;
+  if(!window.speechSynthesis){mood('','This browser can’t speak aloud.');return;}
+  const parts=str.match(/[^.!?\n]{1,180}[.!?]*|[.!?]+/g)?.filter(t=>t.trim())||[];
+  let i=0;
+  const next=()=>{
+    if(mine!==turn)return;
+    if(i>=parts.length){listen();return;}
+    const u=new SpeechSynthesisUtterance(parts[i++]);u.pitch=1.2;u.onend=next;
+    u.onerror=()=>{if(mine===turn)mood('','Tap to talk.');};
+    speechSynthesis.speak(u);
+  };
+  mood('talking','Nexus is speaking');next();
+}
+function leave(){hush();$('voice').hidden=true;}
+$('talk').onclick=()=>{stopMic();$('voice').hidden=false;window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));listen();};
+$('again').onclick=listen;
+$('leave').onclick=()=>{leave();if(ctrl){ctrl.abort();ctrl=null;$('send').textContent='Ask';}};
+$('out').addEventListener('click',leave);
+$('new').addEventListener('click',e=>{
+  if(!e.isTrusted)return;
+  for(const [el,name] of [[$('warp'),'go'],[log,'in']]){el.classList.remove(name);void el.offsetWidth;el.classList.add(name);}
+});
+const c=$('net'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const dots=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),a:(Math.random()-.5)/2500,b:(Math.random()-.5)/2500}));
+function size(){c.width=innerWidth;c.height=innerHeight;if(still)draw();}
+function draw(){
+  x.clearRect(0,0,c.width,c.height);x.fillStyle='#3ff5dd';
+  dots.forEach((d,i)=>{
+    if(!still){d.x=(d.x+d.a+1)%1;d.y=(d.y+d.b+1)%1;}
+    const px=d.x*c.width,py=d.y*c.height;x.fillRect(px,py,2,2);
+    for(const o of dots.slice(i+1)){const qx=o.x*c.width,qy=o.y*c.height,l=Math.hypot(px-qx,py-qy);
+      if(l<130){x.strokeStyle='rgba(143,123,255,'+(1-l/130)*.5+')';x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();}}
+  });
+  if(!still)requestAnimationFrame(draw);
+}
+addEventListener('resize',size);size();if(!still)draw();
+</script>
+</body>
+</html>
